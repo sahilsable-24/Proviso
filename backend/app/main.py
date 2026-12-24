@@ -2,10 +2,7 @@
 
 from fastapi import FastAPI
 
-from app.memory_probe import router as memory_probe_router
-
 app = FastAPI(title="Proviso API")
-app.include_router(memory_probe_router)  # temporary, see app/memory_probe.py
 
 
 @app.get("/health")

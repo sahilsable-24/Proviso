@@ -156,9 +156,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["download"]:
-        download_models(sys.argv[2:])
-    elif len(sys.argv) == 4:
+    if len(sys.argv) == 4:
         print(json.dumps(measure(sys.argv[1], sys.argv[2], int(sys.argv[3]))))
     else:
         main()
