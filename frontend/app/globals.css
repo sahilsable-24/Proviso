@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* Design tokens from design.md. Use the names (bg-surface, text-muted), not hex values. */
+@theme {
+  --color-bg: #0c0b0a;
+  --color-surface: #141311;
+  --color-line: #2a2723;
+  --color-text: #f2eee6;
+  --color-muted: #a39e94;
+  --color-accent: #c9a66b;
+  --color-paper: #f4f1ea;
+  --color-highlight: #ebd9ae;
+  --color-risk-high: #e8786c;
+  --color-risk-medium: #e5a15a;
+  --color-ok: #8fbf9a;
+
+  --tracking-heading: -0.025em;
+}
+
+html {
+  color-scheme: dark;
+}
