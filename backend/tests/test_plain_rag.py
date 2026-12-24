@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from app.db.store import Match
@@ -22,6 +24,37 @@ def model_says(found: bool, *quotes: str):
 def test_quote_is_found_at_its_place_in_the_contract(quote):
     citation = locate(quote, [FEES, LAW])
     assert CONTRACT[citation.start : citation.end] == citation.text == "governed by the\n  laws of “Ohio”"
+
+
+PAGED = "The Buyer shall not, without\n\n12\n\nSource: ACME, 10-K, 1/2/2020\n\nconsent, sell the Goods to any person."
+
+
+@pytest.mark.parametrize(("quote", "expected"), [
+    # skipped words come back, so a hidden "not" is always shown
+    ("The Buyer shall ... sell the Goods to any person", PAGED[:-1]),
+    ('"sell the Goods to ..."', "sell the Goods to"),
+    ("The Buyer shall not, without consent, sell the Goods", PAGED[: PAGED.index(" to any")]),
+])
+def test_shortened_quotes_and_page_breaks_give_the_full_original(quote, expected):
+    assert locate(quote, [Match(1, 0, len(PAGED), PAGED, 0.5)]).text == expected
+
+
+@pytest.mark.parametrize("quote", [
+    "The Buyer shall ... sell the Goods to nobody",  # one part is invented
+    "sell the Goods ... The Buyer shall",  # wrong order
+    "The Buyer shall ... Goods",  # a part too short to prove anything
+    "The Buyer shall not, without 14 consent",  # a number that is not there
+    "uyer shall not, without",  # starts inside a word
+])
+def test_shortened_quotes_must_still_be_real(quote):
+    assert locate(quote, [Match(1, 0, len(PAGED), PAGED, 0.5)]) is None
+
+
+def test_quote_check_is_quick_on_awkward_text():
+    text = "a \n" * 20_000
+    start = time.perf_counter()
+    assert locate("a a a b", [Match(1, 0, len(text), text, 0.5)]) is None
+    assert time.perf_counter() - start < 2
 
 
 @pytest.mark.parametrize("quote", [
