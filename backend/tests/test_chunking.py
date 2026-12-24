@@ -1,4 +1,5 @@
 import re
+import time
 
 import pytest
 
@@ -77,3 +78,14 @@ def test_every_chunk_is_an_exact_slice_that_fits_and_nothing_is_lost(text):
 @pytest.mark.parametrize("text", ["", " \n\n "])
 def test_empty_text_gives_no_chunks(text):
     assert chunks(text) == []
+
+
+@pytest.mark.parametrize("text", [
+    "A" + "\n" * 100_000,
+    "A" + "\n" * 100_000 + "B",
+    "A. " + " \n" * 100_000,
+])
+def test_long_runs_of_blank_space_are_not_slow(text):
+    start = time.perf_counter()
+    chunks(text)
+    assert time.perf_counter() - start < 2

@@ -34,7 +34,7 @@ CLAUSE = re.compile(
 # Where to cut a clause that is too long, best place first.
 WITHIN_CLAUSE = [
     re.compile(r"^[ ]*(?P<start>\(\w{1,4}\)\s)", re.MULTILINE),  # sub-item: (a), (iv), (2)
-    re.compile(r"\n\s*\n\s*(?P<start>\S)"),  # paragraph
+    re.compile(r"\n[^\S\n]*\n\s*(?P<start>\S)"),  # paragraph
     re.compile(r"[.;:][\"”')]?\s+(?P<start>[A-Z(\"“])"),  # sentence
 ]
 
@@ -52,6 +52,9 @@ def chunk_by_clause(
     max_tokens: int = MAX_TOKENS,
     min_tokens: int = MIN_TOKENS,
 ) -> list[Chunk]:
+    # Uploaded files are untrusted: a long run of blank lines at the end would make
+    # the patterns below extremely slow. Positions are unaffected.
+    text = text.rstrip()
     words = list(WORD.finditer(text))
     if not words:
         return []
