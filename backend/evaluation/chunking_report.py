@@ -11,30 +11,11 @@ from itertools import accumulate
 from statistics import mean
 
 from app.ingestion.chunking import WORD, Chunk, chunk_by_clause
+from app.retrieval.embeddings import Embedder
 from evaluation.datasets.split import load_development
-from evaluation.memory_test import EMBEDDERS, MODEL_DIR, download_models
 
 SIZES = (256, 384, 510)  # the models read 512, including two special tokens
 LONG_MARK_WORDS = 20  # shorter marks, such as names and dates, are rarely cut
-
-
-def token_counter():
-    from tokenizers import Tokenizer
-
-    download_models(["arctic-xs"])
-    folder = MODEL_DIR / EMBEDDERS["arctic-xs"][0].replace("/", "--")
-    tokenizer = Tokenizer.from_file(folder / "tokenizer.json")
-    tokenizer.truncation = tokenizer.padding = None
-    compiled = tokenizer.compile()
-    known: dict[str, int] = {}
-
-    def count(words: list[str]) -> list[int]:
-        new = list({w for w in words if w not in known})
-        encoded = compiled.encode_batch(new, add_special_tokens=False) if new else []
-        known.update((w, len(e.ids)) for w, e in zip(new, encoded))
-        return [known[w] for w in words]
-
-    return count
 
 
 def chunk_fixed(text: str, count_tokens, max_tokens: int) -> list[Chunk]:
@@ -57,7 +38,7 @@ def is_whole(start: int, end: int, chunks: list[Chunk], starts: list[int]) -> bo
 
 def main() -> None:
     contracts = load_development()
-    count = token_counter()
+    count = Embedder().count_tokens
     print(f"{len(contracts)} development contracts\n")
     print(f"{'limit':>5}  {'method':<10}{'chunks':>8}{'avg tokens':>12}{'marks cut':>11}{'long marks cut':>16}")
     for size in SIZES:
