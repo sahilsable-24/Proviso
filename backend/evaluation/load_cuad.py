@@ -9,6 +9,7 @@ The held-out test contracts are never loaded here.
 
 import argparse
 import os
+import sys
 import time
 
 from app.db.store import closest_chunks, connect, create_tables, save_contract, saved_titles
@@ -24,6 +25,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, help="load at most this many contracts in total")
     limit = parser.parse_args().limit
+    # Windows cannot print every character found in contracts; show "?" instead of stopping.
+    sys.stdout.reconfigure(errors="replace")
 
     embedder = Embedder(threads=max(1, (os.cpu_count() or 2) // 2))
     with connect() as connection:
