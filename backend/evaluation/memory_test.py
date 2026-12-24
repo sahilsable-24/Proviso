@@ -106,22 +106,25 @@ def measure(embedder: str, reranker: str, batch_size: int) -> dict:
 
     long_text = CLAUSE * 60
     if embed:
-        start = time.process_time()
+        cpu, wall = time.process_time(), time.perf_counter()
         embed.run([long_text] * ITEMS, batch_size)
-        result["embed_ms"] = (time.process_time() - start) / ITEMS * 1000
+        result["embed_ms"] = (time.process_time() - cpu) / ITEMS * 1000
+        result["embed_wait_ms"] = (time.perf_counter() - wall) / ITEMS * 1000
     if rerank:
-        start = time.process_time()
+        cpu, wall = time.process_time(), time.perf_counter()
         rerank.run([(QUESTION, long_text)] * ITEMS, batch_size)
-        result["rerank_ms"] = (time.process_time() - start) / ITEMS * 1000
+        result["rerank_ms"] = (time.process_time() - cpu) / ITEMS * 1000
+        result["rerank_wait_ms"] = (time.perf_counter() - wall) / ITEMS * 1000
 
     result["settled_mb"], result["peak_mb"] = memory_mb()
     return result
 
 
-def download_models() -> None:
+def download_models(names: list[str]) -> None:
     from huggingface_hub import hf_hub_download
 
-    for repo, revision, file in [*EMBEDDERS.values(), *RERANKERS.values()]:
+    models = EMBEDDERS | RERANKERS
+    for repo, revision, file in (models[name] for name in names):
         for name in ("tokenizer.json", file):
             hf_hub_download(
                 repo, name, revision=revision, local_dir=MODEL_DIR / repo.replace("/", "--")
@@ -129,7 +132,7 @@ def download_models() -> None:
 
 
 def main() -> None:
-    download_models()
+    download_models([*EMBEDDERS, *RERANKERS])
     runs = [("-", "-", 1)]
     runs += [(e, "-", 1) for e in EMBEDDERS]
     runs += [("-", r, 1) for r in RERANKERS]
@@ -153,7 +156,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4:
+    if sys.argv[1:2] == ["download"]:
+        download_models(sys.argv[2:])
+    elif len(sys.argv) == 4:
         print(json.dumps(measure(sys.argv[1], sys.argv[2], int(sys.argv[3]))))
     else:
         main()
