@@ -12,6 +12,12 @@ dev = [
     "httpx2>=2.18.2",
     "pytest>=9.2.0",
 ]
+models = [
+    "huggingface-hub>=2.8.0",
+    "onnxruntime>=1.32.0",
+    "psutil>=7.2.2",
+    "tokenizers>=1.0.0",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
